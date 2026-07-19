@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="頭痛診断">
+<meta name="theme-color" content="#1565c0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>頭痛診断サポート（ICHD-3）</title>
+<style>
+:root{
+  color-scheme:light;
+  --blue:#1565c0; --blue-d:#0d47a1; --blue-l:#e3f2fd;
+  --red:#c62828; --red-l:#ffebee; --amber:#ef6c00; --amber-l:#fff3e0;
+  --green:#2e7d32; --green-l:#e8f5e9; --gray:#607d8b; --line:#dfe3e8;
+  --bg:#f5f7fa; --card:#fff; --txt:#1f2a36; --muted:#62707d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background:var(--bg);color:var(--txt);font-size:16px;line-height:1.6;padding-bottom:96px}
+header{position:sticky;top:0;z-index:50;background:var(--blue);color:#fff;padding:12px 16px;
+  box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header h1{font-size:17px;margin:0;font-weight:700}
+header p{font-size:11px;margin:2px 0 0;opacity:.85}
+.tabs{display:flex;background:var(--blue-d)}
+.tabs button{flex:1;background:none;border:none;color:#cfe0f5;padding:11px 4px;font-size:13px;font-weight:600;
+  border-bottom:3px solid transparent;cursor:pointer}
+.tabs button.active{color:#fff;border-bottom-color:#fff}
+main{max-width:680px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px;color:var(--blue-d);display:flex;align-items:center;gap:8px}
+.card .step{background:var(--blue);color:#fff;font-size:12px;width:22px;height:22px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+.field{margin-bottom:14px}
+.field>label.q{display:block;font-weight:600;font-size:14px;margin-bottom:7px}
+.sub{font-size:12px;color:var(--muted);font-weight:400}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex:1 1 calc(50% - 8px);min-width:120px}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt label{display:block;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;
+  text-align:center;cursor:pointer;background:#fafbfc;transition:.12s}
+.opt input:checked+label{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d);font-weight:600}
+.chk{display:flex;align-items:flex-start;gap:10px;border:1.5px solid var(--line);border-radius:10px;
+  padding:11px 12px;margin-bottom:8px;cursor:pointer;background:#fafbfc}
+.chk input{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--blue)}
+.chk span{font-size:14px}
+.chk.on{border-color:var(--blue);background:var(--blue-l)}
+.chk.rf.on{border-color:var(--red);background:var(--red-l)}
+.numrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.numrow input[type=number]{width:88px;font-size:16px;padding:9px;border:1.5px solid var(--line);border-radius:9px}
+select{font-size:16px;padding:9px;border:1.5px solid var(--line);border-radius:9px;background:#fff}
+.unit{color:var(--muted);font-size:13px}
+.reveal{margin-top:10px;padding-left:12px;border-left:3px solid var(--blue-l)}
+.btnbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+  padding:12px 14px;display:flex;gap:10px;z-index:40;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.btnbar .inner{max-width:680px;margin:0 auto;display:flex;gap:10px;width:100%}
+button.primary{flex:2;background:var(--blue);color:#fff;border:none;border-radius:11px;padding:14px;
+  font-size:16px;font-weight:700;cursor:pointer}
+button.ghost{flex:1;background:#fff;color:var(--blue);border:1.5px solid var(--blue);border-radius:11px;
+  padding:14px;font-size:15px;font-weight:600;cursor:pointer}
+.result{display:none}
+.banner{border-radius:12px;padding:14px;margin-bottom:14px;font-size:14px}
+.banner.danger{background:var(--red-l);border:1.5px solid var(--red);color:var(--red)}
+.banner.danger h3{margin:0 0 6px;font-size:16px}
+.banner.ok{background:var(--green-l);border:1.5px solid var(--green);color:var(--green)}
+.dx{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px;background:#fff}
+.dx.meets{border-left:5px solid var(--green)}
+.dx.probable{border-left:5px solid var(--amber)}
+.dx.no{border-left:5px solid #b0bec5}
+.dx.primary{border:2px solid var(--blue);border-left:6px solid var(--blue);box-shadow:0 2px 10px rgba(21,101,192,.14)}
+.rankhead{font-size:15px;font-weight:700;margin:18px 0 8px;display:flex;align-items:center;gap:8px;color:var(--txt)}
+.rankhead .rk{font-size:12px;color:#fff;border-radius:20px;padding:2px 11px;flex:0 0 auto}
+.dx .code{font-size:12px;color:var(--muted);font-weight:600}
+.dx .name{font-size:16px;font-weight:700;margin:1px 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;margin-left:8px;vertical-align:middle}
+.tag.meets{background:var(--green);color:#fff}
+.tag.probable{background:var(--amber);color:#fff}
+.tag.no{background:#90a4ae;color:#fff}
+.meter{height:6px;border-radius:4px;background:#eceff3;overflow:hidden;margin:2px 0 10px}
+.meter i{display:block;height:100%;border-radius:4px}
+.crit{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:5px 0;padding:7px 10px;border-radius:8px;line-height:1.5}
+.crit .ic{font-weight:800;flex:0 0 auto}
+.crit.y{background:var(--green-l)}
+.crit.y .ic{color:var(--green)}
+.crit.n{background:var(--red-l)}
+.crit.n .ic{color:var(--red)}
+.consider{font-size:13px;background:var(--amber-l);border:1px solid #ffcc80;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.disc{font-size:11px;color:var(--muted);background:#f0f3f7;border-radius:10px;padding:11px 13px;margin-top:6px}
+/* reference */
+.ref details{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;overflow:hidden}
+.ref summary{padding:11px 13px;font-weight:700;font-size:14px;cursor:pointer;color:var(--blue-d);list-style:none}
+.ref summary::-webkit-details-marker{display:none}
+.ref summary::before{content:"▸ ";color:var(--blue)}
+.ref details[open] summary::before{content:"▾ "}
+.ref .body{padding:0 14px 12px;font-size:13px}
+.ref .body li{margin:3px 0}
+.ref .crittext{font-size:13px;background:#f7f9fb;border-radius:8px;padding:10px;white-space:pre-wrap;line-height:1.55}
+/* treatment */
+.txsec{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.txsec.acute{border-color:#ffb74d;background:#fffaf3}
+.txsec.prev{border-color:#a5d6a7;background:#f4faf4}
+.txhead{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-bottom:4px}
+.txlead{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+.pill{font-size:12px;font-weight:700;padding:4px 13px;border-radius:20px;color:#fff;flex:0 0 auto}
+.pill.p-acute{background:var(--amber)}
+.pill.p-prev{background:var(--green)}
+.maker{font-size:10px;color:var(--muted);font-weight:600;background:#f0f3f7;border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.drug{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.drug:last-child{margin-bottom:0}
+.drug .dn{font-weight:700;font-size:14px}
+.drug .dd{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.55}
+.badge{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.badge.off{background:#fce4ec;color:#ad1457;border:1px solid #f8bbd0}
+.badge.ok2{background:var(--green-l);color:var(--green);border:1px solid #a5d6a7}
+.badge.route{background:#ede7f6;color:#6a1b9a;border:1px solid #d1c4e9}
+.badge.inj{background:#6a1b9a;color:#fff;border:1px solid #6a1b9a}
+.txsub{font-size:14px;font-weight:700;color:var(--blue-d);margin:2px 0 8px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>頭痛診断サポート <span style="font-weight:400;font-size:12px">ICHD-3</span></h1>
+  <p>医療者向け補助ツール｜国際頭痛分類 第3版 準拠</p>
+</header>
+<div class="tabs">
+  <button id="t-dx" class="active" onclick="showTab('dx')">診断</button>
+  <button id="t-tx" onclick="showTab('tx')">治療</button>
+  <button id="t-ref" onclick="showTab('ref')">分類リファレンス</button>
+</div>
+
+<main>
+<!-- ================= 診断タブ ================= -->
+<section id="tab-dx">
+  <div id="form">
+
+  <!-- STEP 1 temporal -->
+  <div class="card">
+    <h2><span class="step">1</span>時間経過・頻度</h2>
+    <div class="field">
+      <label class="q">同じタイプの頭痛発作をこれまでに通算で何回くらい経験しましたか？ <span class="sub">（おおよそで可）</span></label>
+      <p class="sub" style="margin:0 0 6px">聴取例：「このタイプの頭痛は、これまでに何回くらいありましたか？　5回以上？　10回以上？　20回以上？」</p>
+      <div class="numrow"><input type="number" id="lifeAttacks" min="0" placeholder="例 20"><span class="unit">回（通算）</span></div>
+      <p class="sub" style="margin:6px 0 0">判定に使う閾値：2回以上／5回以上／10回以上／20回以上（ICHD-3 基準A）。厳密な回数でなく閾値を超えているかが分かれば十分です。</p>
+    </div>
+    <div class="field">
+      <label class="q">頭痛のある日数 <span class="sub">（1ヶ月あたり平均）</span></label>
+      <p class="sub" style="margin:0 0 6px">聴取例：「ここ3ヶ月くらい、頭が痛い日はひと月に何日くらいありますか？」</p>
+      <div class="numrow"><input type="number" id="daysMonth" min="0" max="31" placeholder="例 4"><span class="unit">日 / 月</span></div>
+    </div>
+    <div class="field hidden" id="migdays-wrap">
+      <label class="q">頭痛のある日のうち、次の<b>いずれか</b>にあてはまる日は月に何日ありますか？ <span class="sub">（慢性片頭痛 1.3 の判定用）</span></label>
+      <div class="sub" style="margin:0 0 8px;line-height:1.7">
+        ①〔片側だけ・ズキズキ拍動性・中等度以上・動くと悪化 のうち<b>2つ以上</b>〕＋〔<b>吐き気/嘔吐</b> または <b>光と音の両方がつらい</b>〕を満たす頭痛の日<br>
+        ② キラキラした光が見えるなどの<b>前兆</b>を伴う頭痛の日<br>
+        ③ <b>トリプタン製剤やエルゴタミン製剤で治まった</b>頭痛の日</div>
+      <div class="numrow"><input type="number" id="migDays" min="0" max="31" placeholder="例 0"><span class="unit">日 / 月</span></div>
+      <p class="sub" style="margin:6px 0 0">分からない場合は空欄のままで構いません（頭痛ダイアリーで後日確認を推奨）。</p>
+    </div>
+    <div class="field">
+      <label class="q">典型的な1回の発作の持続時間（無治療時）</label>
+      <div class="numrow">
+        <input type="number" id="durVal" min="0" step="any" placeholder="例 6">
+        <select id="durUnit"><option value="0.0167">秒</option><option value="1" selected>分</option><option value="60">時間</option><option value="1440">日</option></select>
+      </div>
+    </div>
+    <label class="chk" id="c-chronic3"><input type="checkbox" id="chronic3"><span>この頭痛パターンが <b>3ヶ月以上</b> 続いている</span></label>
+    <label class="chk" id="c-continuous"><input type="checkbox" id="continuous"><span>痛みが <b>ほぼ持続的</b>（毎日・常時痛い、または明確な間欠がない）</span></label>
+    <label class="chk" id="c-ndph"><input type="checkbox" id="ndph"><span>発症した最初の日から <b>連日・絶え間なく</b> 続いている（発症日を覚えている）</span></label>
+  </div>
+
+  <!-- STEP 2 pain character -->
+  <div class="card">
+    <h2><span class="step">2</span>痛みの性状</h2>
+    <div class="field">
+      <label class="q">部位</label>
+      <div class="opts">
+        <span class="opt"><input type="radio" name="side" id="side-uni" value="uni"><label for="side-uni">片側</label></span>
+        <span class="opt"><input type="radio" name="side" id="side-bi" value="bi"><label for="side-bi">両側</label></span>
+      </div>
+    </div>
+    <label class="chk" id="c-orbital"><input type="checkbox" id="orbital"><span>眼窩・眼窩上・側頭部に一致した痛み <span class="sub">（群発頭痛など三叉神経・自律神経性頭痛で重要）</span></span></label>
+    <div class="field" style="margin-top:14px">
+      <label class="q">痛みの性質</label>
+      <div class="opts">
+        <span class="opt"><input type="radio" name="qual" id="q-puls" value="puls"><label for="q-puls">拍動性（ズキズキ）</label></span>
+        <span class="opt"><input type="radio" name="qual" id="q-press" value="press"><label for="q-press">圧迫・締めつけ</label></span>
+        <span class="opt"><input type="radio" name="qual" id="q-stab" value="stab"><label for="q-stab">刺すような</label></span>
+        <span class="opt"><input type="radio" name="qual" id="q-other" value="other"><label for="q-other">その他</label></span>
+      </div>
+    </div>
+    <div class="field">
+      <label class="q">痛みの強さ <span class="sub">（ICHD-3が基準内で用いる4段階）</span></label>
+      <div class="opts">
+        <span class="opt"><input type="radio" name="int" id="i-mild" value="1"><label for="i-mild">軽度</label></span>
+        <span class="opt"><input type="radio" name="int" id="i-mod" value="2"><label for="i-mod">中等度</label></span>
+        <span class="opt"><input type="radio" name="int" id="i-sev" value="3"><label for="i-sev">重度</label></span>
+        <span class="opt"><input type="radio" name="int" id="i-vsev" value="4"><label for="i-vsev">非常に重度</label></span>
+      </div>
+    </div>
+    <label class="chk" id="c-aggr"><input type="checkbox" id="aggr"><span>日常的な動作（歩行・階段など）で <b>悪化する／動作を避ける</b></span></label>
+  </div>
+
+  <!-- STEP 3 associated -->
+  <div class="card">
+    <h2><span class="step">3</span>随伴症状</h2>
+    <label class="chk" id="c-nausea"><input type="checkbox" id="nausea"><span>悪心（吐き気）</span></label>
+    <label class="chk" id="c-vomit"><input type="checkbox" id="vomit"><span>嘔吐</span></label>
+    <label class="chk" id="c-photo"><input type="checkbox" id="photo"><span>光過敏（光をまぶしく感じる）</span></label>
+    <label class="chk" id="c-phono"><input type="checkbox" id="phono"><span>音過敏（音が苦痛）</span></label>
+  </div>
+
+  <!-- STEP 4 aura -->
+  <div class="card">
+    <h2><span class="step">4</span>前兆（aura）</h2>
+    <label class="chk" id="c-aura"><input type="checkbox" id="aura" onchange="toggle('aura-detail',this.checked)"><span>頭痛の前後に <b>一過性の神経症状（前兆）</b> がある</span></label>
+    <div id="aura-detail" class="reveal hidden">
+      <div class="field">
+        <label class="q">前兆の種類 <span class="sub">（該当すべて）</span></label>
+        <div id="aura-types"></div>
+      </div>
+      <div class="field">
+        <label class="q">前兆の特徴 <span class="sub">（6項目中3つ以上で片頭痛らしい）</span></label>
+        <div id="aura-chars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5 autonomic / TAC -->
+  <div class="card">
+    <h2><span class="step">5</span>自律神経症状・群発性の特徴</h2>
+    <p class="hint">頭痛と <b>同側</b> に現れる症状。群発頭痛・発作性片側頭痛などの判定に使用。</p>
+    <div id="auto-list"></div>
+    <label class="chk" id="c-restless"><input type="checkbox" id="restless"><span>発作中に <b>じっとできない・落ち着かない</b>（restlessness/興奮）</span></label>
+    <div class="field" style="margin-top:14px">
+      <label class="q">1日あたりの発作回数 <span class="sub">（発作型の場合）</span></label>
+      <div class="numrow"><input type="number" id="perDay" min="0" step="any" placeholder="例 4"><span class="unit">回 / 日</span></div>
+    </div>
+    <div class="field">
+      <label class="q">インドメタシンへの反応</label>
+      <div class="opts">
+        <span class="opt"><input type="radio" name="indo" id="indo-y" value="y"><label for="indo-y">著効（完全に消失）</label></span>
+        <span class="opt"><input type="radio" name="indo" id="indo-n" value="n"><label for="indo-n">無効</label></span>
+        <span class="opt" style="flex:1 1 100%"><input type="radio" name="indo" id="indo-u" value="u" checked><label for="indo-u">未確認</label></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 6 triggers -->
+  <div class="card">
+    <h2><span class="step">6</span>誘因・特殊なパターン</h2>
+    <p class="hint">その他の一次性頭痛の判定に使用。誘因で起こる頭痛は二次性の除外（画像検査）が必要なことがあります。</p>
+    <div id="trig-list"></div>
+  </div>
+
+  <!-- 最後：red flags -->
+  <div class="card" style="border-color:#ef9a9a">
+    <h2 style="color:var(--red)"><span class="step" style="background:var(--red)">!</span>最後に：危険信号（red flag / SNNOOP10）</h2>
+    <p class="hint">判定前に必ず確認。1つでも該当する場合は二次性頭痛（くも膜下出血・髄膜炎・腫瘍など）の精査を優先します。当てはまるものにチェック。</p>
+    <div id="rf-list"></div>
+  </div>
+
+  </div><!-- /form -->
+
+  <!-- RESULT -->
+  <div id="result" class="result"></div>
+</section>
+
+<!-- ================= 治療タブ ================= -->
+<section id="tab-tx" class="hidden">
+  <div class="card" style="margin-top:14px">
+    <h2>片頭痛の治療薬</h2>
+    <p class="hint" style="margin-bottom:0">「頓挫（発作時）」と「予防」に大別。各薬剤の右肩に<span class="badge inj">注射</span>を付けたものが注射薬で、無印は経口薬です。（ ）内は代表的な商品名／<span class="maker">製薬会社</span>。用量は成人の一般的な目安（処方時は添付文書を確認）。</p>
+  </div>
+
+  <!-- ===== 頓挫（発作時） ===== -->
+  <div class="txsec acute">
+    <div class="txhead"><span class="pill p-acute">頓挫</span>発作時に頓服する薬</div>
+    <p class="txlead">発作の<b>できるだけ早期（痛みが軽いうち）</b>に使用。使いすぎ（トリプタン等は月10日以上、単純鎮痛薬は月15日以上）は薬物乱用頭痛の原因になるため頻度に注意。</p>
+
+    <div class="drug"><div class="dn">トリプタン（5-HT<sub>1B/1D</sub>作動薬）<span class="badge ok2">保険適応</span></div>
+      <div class="dd">スマトリプタン（イミグラン）50mg<span class="maker">GSK</span>／ゾルミトリプタン（ゾーミッグ）2.5mg<span class="maker">沢井製薬</span>／エレトリプタン（レルパックス）20mg<span class="maker">ヴィアトリス製薬</span>／リザトリプタン（マクサルト）10mg<span class="maker">オルガノン</span>／ナラトリプタン（アマージ）2.5mg<span class="maker">GSK</span>。<b>心血管疾患には禁忌</b>。効果不十分なら別のトリプタンへの変更も。</div></div>
+
+    <div class="drug"><div class="dn">スマトリプタン皮下注 3mg（イミグラン注・自己注射キット）<span class="badge inj">注射</span><span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">GSK</span> <b>最も速く確実な頓挫手段</b>（約10分で効果発現）。嘔吐で内服できない発作・重度発作に。在宅自己注射の指導管理が可能。<b>群発頭痛の急性期にも保険適応</b>。</div></div>
+
+    <div class="drug"><div class="dn">スマトリプタン点鼻液 20mg（イミグラン点鼻）<span class="badge route">経鼻</span><span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">GSK</span> 注射に抵抗がある例・悪心嘔吐が強い例の代替。効果発現は内服より速く注射より緩やか。</div></div>
+
+    <div class="drug"><div class="dn">ラスミジタン（レイボー）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">第一三共</span> 50〜100mg頓用。5-HT<sub>1F</sub>作動薬（ジタン系）で<b>血管収縮作用がなく心血管疾患例にも使用可</b>。めまい・眠気が多く、服用後の自動車運転は禁止。</div></div>
+
+    <div class="drug"><div class="dn">リメゲパント（ナルティークOD錠）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">ファイザー</span> 75mgを発作時に頓用（1日1回まで）。経口CGRP受容体拮抗薬（ゲパント系）。<b>急性期治療と発症抑制の両適応をもつ国内初の経口薬</b>。血管収縮作用がなく心血管疾患例にも。口腔内崩壊錠。</div></div>
+
+    <div class="drug"><div class="dn">NSAIDs／アセトアミノフェン<span class="badge ok2">保険適応</span></div>
+      <div class="dd">軽度〜中等度の発作に。ロキソプロフェン60mg、イブプロフェン200〜400mg、ナプロキセン、アセトアミノフェン500〜1000mgなど。</div></div>
+
+    <div class="drug"><div class="dn">制吐薬（トリプタン等に併用）</div>
+      <div class="dd">メトクロプラミド（プリンペラン）5〜10mg<span class="maker">日医工</span>、ドンペリドン（ナウゼリン）10mg<span class="maker">協和キリン</span>。悪心対策に加え、消化管運動改善で鎮痛薬の吸収を助ける。院内では遷延発作にメトクロプラミド10mg静注＋補液。</div></div>
+
+    <div class="drug"><div class="dn">エルゴタミン配合剤（クリアミン配合錠）</div>
+      <div class="dd"><span class="maker">日医工</span> 現在は第一選択ではない。トリプタン・ラスミジタンとは24時間以内の併用不可。</div></div>
+  </div>
+
+  <!-- ===== 予防 ===== -->
+  <div class="txsec prev">
+    <div class="txhead"><span class="pill p-prev">予防</span>発作を減らすために継続する薬</div>
+    <p class="txlead">目安：発作が月2回以上／頭痛が月6日以上、または急性期治療のみでは生活支障が大きい場合に検討。<b>効果判定は2〜3ヶ月継続して</b>行う。</p>
+
+    <div class="txsub">CGRP関連薬（最も新しい予防薬）</div>
+    <div class="dd" style="font-size:12px;color:var(--muted);margin:0 0 8px">注射薬（抗体）の対象目安（最適使用推進GL）：片頭痛日数が月平均4日以上で既存予防薬が効果不十分・忍容性不良など。いずれも自己注射へ移行可。経口のゲパント系は導入のハードルが比較的低い。</div>
+
+    <div class="drug"><div class="dn">アトゲパント（アクイプタ錠）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">アッヴィ</span> 経口CGRP受容体拮抗薬。60mgを1日1回（10/30/60mg錠。併用薬・腎機能で減量）。片頭痛発作の発症抑制（2026年4月発売）。</div></div>
+    <div class="drug"><div class="dn">リメゲパント（ナルティークOD錠）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">ファイザー</span> 経口ゲパント。発症抑制として75mgを<b>隔日（2日に1回）</b>。急性期の頓用と兼用できる唯一の薬剤。</div></div>
+    <div class="drug"><div class="dn">ガルカネズマブ（エムガルティ）<span class="badge inj">注射</span><span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">日本イーライリリー</span> 抗CGRP抗体。初回240mg、以後120mgを月1回皮下注。</div></div>
+    <div class="drug"><div class="dn">フレマネズマブ（アジョビ）<span class="badge inj">注射</span><span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">大塚製薬</span> 抗CGRP抗体。225mgを月1回、または675mgを12週ごと皮下注（通院間隔で選択可）。</div></div>
+    <div class="drug"><div class="dn">エレヌマブ（アイモビーグ）<span class="badge inj">注射</span><span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">アムジェン</span> 抗CGRP<b>受容体</b>抗体。70mgを4週ごと皮下注。</div></div>
+    <div class="drug"><div class="dn">エプチネズマブ（点滴静注・抗CGRP抗体）<span class="badge inj">注射</span><span class="badge off">承認申請中</span></div>
+      <div class="dd"><span class="maker">ルンドベック</span> 12週ごとの点滴静注（30分）。投与当日から効果発現の報告。国内は2025年11月に承認申請（2026年7月時点・未承認）。承認状況を確認のこと。</div></div>
+
+    <div class="txsub">従来の経口予防薬</div>
+    <div class="drug"><div class="dn">ロメリジン（ミグシス）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">ファイザー</span> 5mg×2/日。国内で片頭痛予防の適応をもつCa拮抗薬。忍容性が高く導入しやすい。</div></div>
+    <div class="drug"><div class="dn">バルプロ酸（デパケンR など）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">協和キリン</span> 400〜800mg/日。発症抑制の適応あり。<b>妊娠可能年齢の女性では原則回避</b>（催奇形性）。</div></div>
+    <div class="drug"><div class="dn">プロプラノロール（インデラル）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">太陽ファルマ</span> 20〜60mg/日。β遮断薬。喘息・徐脈で禁忌、<b>リザトリプタンと併用禁忌</b>。高血圧合併例に好適。</div></div>
+    <div class="drug"><div class="dn">アミトリプチリン（トリプタノール）<span class="badge off">適応外</span></div>
+      <div class="dd"><span class="maker">日医工</span> 5〜25mg眠前。ガイドライン推奨だが片頭痛予防としては適応外。緊張型頭痛・不眠の合併例に有用。</div></div>
+    <div class="drug"><div class="dn">カンデサルタン（ブロプレス など）<span class="badge off">適応外</span></div>
+      <div class="dd"><span class="maker">武田薬品／後発多数</span> 4〜8mg/日。ARB。エビデンスあり、高血圧合併例で一石二鳥。</div></div>
+    <div class="drug"><div class="dn">漢方薬（呉茱萸湯・五苓散など）<span class="badge ok2">保険適応</span></div>
+      <div class="dd"><span class="maker">ツムラ ほか</span> 呉茱萸湯は冷え・悪心を伴う片頭痛に、五苓散は天候（気圧）に関連する頭痛に。</div></div>
+  </div>
+
+  <div class="card">
+    <h2>その他の一次性頭痛の治療（要点）</h2>
+    <div class="drug"><div class="dn">緊張型頭痛</div>
+      <div class="dd"><b>急性期</b>：NSAIDs・アセトアミノフェン頓用（月15日未満に）。<b>予防</b>：アミトリプチリン少量（適応外）、運動療法・姿勢指導・ストレスマネジメント。トリプタンは無効。</div></div>
+    <div class="drug"><div class="dn">群発頭痛</div>
+      <div class="dd"><b>急性期</b>：スマトリプタン3mg皮下注（保険適応）、純酸素吸入 7L/分以上×15分（フェイスマスク・保険適応）。<b>予防</b>：ベラパミル（適応外・心電図モニタしつつ漸増）、発作期初期のステロイド短期漸減、後頭神経ブロック。</div></div>
+    <div class="drug"><div class="dn">発作性片側頭痛・持続性片側頭痛</div>
+      <div class="dd"><b>インドメタシンが診断的治療</b>（著効が診断基準の一部）。75〜150mg/日 分3から漸減調整＋胃粘膜保護。</div></div>
+    <div class="drug"><div class="dn">薬物乱用頭痛（MOH）の視点</div>
+      <div class="dd">トリプタン・複合鎮痛薬は月10日以上、単純鎮痛薬は月15日以上の使用が3ヶ月を超えると疑う。原因薬の中止・制限＋予防薬導入（CGRP関連薬〔抗体・ゲパント〕は乱用併存例でも有効性の報告あり）。</div></div>
+  </div>
+
+  <div class="disc">用法・用量は成人の一般的な目安です。禁忌・相互作用・保険適用の詳細は各添付文書および「頭痛の診療ガイドライン」最新版を確認してください。薬剤情報は2026年7月時点の国内承認状況に基づきます（リメゲパント＝ナルティーク：2025年9月承認、アトゲパント＝アクイプタ：2026年2月承認）。</div>
+</section>
+
+<!-- ================= リファレンスタブ ================= -->
+<section id="tab-ref" class="hidden ref">
+  <div class="card" style="margin-top:14px"><p class="hint" style="margin:0">国際頭痛分類 第3版（ICHD-3）の全体構成。一次性頭痛は本アプリの診断対象、二次性頭痛（5〜12）と脳神経痛（13）は問診のみでは確定できず原因疾患の検査が必要です。</p></div>
+  <div id="ref-body"></div>
+  <div class="disc">出典: International Classification of Headache Disorders 3rd edition (ICHD-3), International Headache Society. https://ichd-3.org/<br>第1〜4章（一次性頭痛）は全診断基準を、第5〜12章（二次性頭痛）は共通テンプレート＋各疾患固有の要点を、第13章（脳神経の有痛性病変・顔面痛）は全疾患の診断基準を収載。付録（A章・研究用基準）は収載していません。二次性頭痛の細部の判定は原典を参照してください。</div>
+</section>
+
+</main>
+
+<div class="btnbar" id="btnbar">
+  <div class="inner">
+    <button class="ghost" onclick="resetForm()">リセット</button>
+    <button class="primary" onclick="diagnose()">判定する</button>
+  </div>
+</div>
+
+<script>
+/* ---------- 設問データ ---------- */
+const RF=[
+ ["rf_sys","発熱・体重減少などの全身症状（S）"],
+ ["rf_neo","悪性腫瘍の既往（N）"],
+ ["rf_neuro","神経脱落症状・意識障害・けいれん（N）"],
+ ["rf_onset","突然発症・雷鳴頭痛（1分以内にピーク）（O）"],
+ ["rf_older","50歳以降の新規発症（O）"],
+ ["rf_pattern","頭痛パターンの変化・進行性の増悪（P）"],
+ ["rf_position","体位で大きく変化する頭痛（P）"],
+ ["rf_valsalva","咳・くしゃみ・労作で誘発（P）"],
+ ["rf_papil","乳頭浮腫（P）"],
+ ["rf_preg","妊娠中・産褥期（P）"],
+ ["rf_eye","自律神経症状を伴う痛む眼・視覚異常（P）"],
+ ["rf_trauma","頭部・頸部外傷後の発症（P）"],
+ ["rf_immune","免疫不全・HIVなど（P）"],
+ ["rf_drug","鎮痛薬の乱用・新規薬剤開始後（P）"],
+];
+const AURATYPES=[["a_vis","視覚"],["a_sen","感覚"],["a_speech","言語・発話"],["a_motor","運動（脱力）"],["a_brain","脳幹"],["a_ret","網膜（片眼）"]];
+const AURACHARS=[
+ ["ac_spread","少なくとも1つの前兆が5分以上かけて緩徐に広がる"],
+ ["ac_succ","2つ以上の前兆が連続して起こる"],
+ ["ac_dur","個々の前兆が5〜60分持続する"],
+ ["ac_uni","少なくとも1つの前兆が片側性"],
+ ["ac_pos","少なくとも1つが陽性症状（閃輝・チクチク感など）"],
+ ["ac_ha","前兆中または60分以内に頭痛が続く"],
+];
+const AUTO=[
+ ["au_conj","結膜充血・流涙"],
+ ["au_nasal","鼻閉・鼻漏"],
+ ["au_eyelid","眼瞼浮腫"],
+ ["au_sweat","前額・顔面の発汗"],
+ ["au_miosis","縮瞳・眼瞼下垂"],
+];
+const TRIG=[
+ ["tg_cough","咳・いきみ（Valsalva）で誘発される（持続 数秒〜2時間）"],
+ ["tg_exercise","運動・労作で誘発される"],
+ ["tg_sexual","性行為に関連して起こる"],
+ ["tg_cold","寒冷刺激（冷たい物の摂取・寒冷曝露）で起こる"],
+ ["tg_pressure","持続的な外的圧迫（帽子・ゴーグル等）で起こる"],
+ ["tg_thunder","突然・激烈で1分以内にピーク（雷鳴頭痛）"],
+ ["tg_sleep","睡眠中のみ起こり目が覚める（日中の昼寝でも）"],
+ ["tg_small","頭皮の小さな円形・楕円形の限局した領域のみ痛む"],
+];
+
+/* ---------- 設問を描画 ---------- */
+function chk(id,label,cls){return `<label class="chk ${cls||''}" id="c-${id}"><input type="checkbox" id="${id}"><span>${label}</span></label>`}
+document.getElementById('rf-list').innerHTML=RF.map(r=>chk(r[0],r[1],'rf')).join('');
+document.getElementById('aura-types').innerHTML=AURATYPES.map(r=>chk(r[0],r[1])).join('');
+document.getElementById('aura-chars').innerHTML=AURACHARS.map(r=>chk(r[0],r[1])).join('');
+document.getElementById('auto-list').innerHTML=AUTO.map(r=>chk(r[0],r[1])).join('');
+document.getElementById('trig-list').innerHTML=TRIG.map(r=>chk(r[0],r[1])).join('');
+
+/* チェックで枠を強調 */
+document.addEventListener('change',e=>{
+  if(e.target.type==='checkbox'){const w=e.target.closest('.chk');if(w)w.classList.toggle('on',e.target.checked);}
+});
+
+/* 頭痛日数が月15日以上（慢性パターン）のときだけ片頭痛様日数の設問を表示 */
+document.getElementById('daysMonth').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  const show=!isNaN(v)&&v>=15;
+  toggle('migdays-wrap',show);
+  if(!show)document.getElementById('migDays').value='';
+});
+
+/* ---------- 入力読み取り ---------- */
+const $=id=>document.getElementById(id);
+const cb=id=>$(id)&&$(id).checked;
+const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
+const radio=name=>{const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.value:null};
+
+function readState(){
+  const durVal=num('durVal'), durUnit=parseFloat($('durUnit').value);
+  const durMin = durVal==null?null:durVal*durUnit;
+  return {
+    rf:RF.filter(r=>cb(r[0])).map(r=>r[1]),
+    life:num('lifeAttacks'), daysMonth:num('daysMonth'), migDays:num('migDays'),
+    durMin, chronic3:cb('chronic3'), continuous:cb('continuous'), ndph:cb('ndph'),
+    side:radio('side'), orbital:cb('orbital'), qual:radio('qual'), intensity:parseInt(radio('int')||0),
+    aggr:cb('aggr'), nausea:cb('nausea'), vomit:cb('vomit'), photo:cb('photo'), phono:cb('phono'),
+    aura:cb('aura'), auraTypes:AURATYPES.filter(r=>cb(r[0])).length,
+    motorAura:cb('a_motor'), brainAura:cb('a_brain'), retAura:cb('a_ret'),
+    auraChars:AURACHARS.filter(r=>cb(r[0])).length,
+    autoCount:AUTO.filter(r=>cb(r[0])).length, conj:cb('au_conj'),
+    restless:cb('restless'), perDay:num('perDay'), indo:radio('indo'),
+    trig:Object.fromEntries(TRIG.map(r=>[r[0],cb(r[0])])),
+  };
+}
+
+/* ---------- 判定ユーティリティ ---------- */
+function c(ok,text){return {ok,text}}
+function dxBlock(code,name,crits,minFail=1){
+  const fails=crits.filter(x=>!x.ok).length;
+  let status= fails===0?'meets':(fails<=minFail?'probable':'no');
+  return {code,name,crits,status,fails};
+}
+
+/* ---------- 各疾患ルール ---------- */
+function evalAll(s){
+  const out=[]; const uni=s.side==='uni', bi=s.side==='bi';
+  const photophono = s.photo&&s.phono;
+  const cont=s.continuous;
+
+  // 1.1 片頭痛（前兆なし）
+  out.push(dxBlock('1.1','片頭痛（前兆なし）',[
+    c(s.life!=null&&s.life>=5,'発作が5回以上'),
+    c(s.durMin!=null&&s.durMin>=240&&s.durMin<=4320&&!cont,'発作が4〜72時間持続'),
+    c([uni,s.qual==='puls',s.intensity>=3,s.aggr].filter(Boolean).length>=2,'片側性・拍動性・中等度以上・動作で悪化 のうち2つ以上'),
+    c(s.nausea||s.vomit||photophono,'悪心/嘔吐 または 光過敏かつ音過敏'),
+  ]));
+
+  // 1.2 片頭痛（前兆あり）
+  out.push(dxBlock('1.2','片頭痛（前兆あり）',[
+    c(s.life!=null&&s.life>=2,'発作が2回以上'),
+    c(s.aura&&s.auraTypes>=1,'完全可逆性の前兆症状が1つ以上'),
+    c(s.aura&&s.auraChars>=3,'前兆の6特徴のうち3つ以上'),
+  ]));
+
+  // 1.3 慢性片頭痛
+  out.push(dxBlock('1.3','慢性片頭痛',[
+    c(s.daysMonth!=null&&s.daysMonth>=15,'頭痛が月15日以上'),
+    c(s.chronic3,'3ヶ月以上持続'),
+    c(s.life!=null&&s.life>=5,'片頭痛発作（前兆なし5回以上など）の既往'),
+    c(s.migDays!=null&&s.migDays>=8,'うち片頭痛の特徴を持つ日が月8日以上'),
+  ]));
+
+  // 2. 緊張型頭痛（頻度で型分け）
+  const tthChar=[bi,s.qual==='press',(s.intensity===1||s.intensity===2),!s.aggr].filter(Boolean).length>=2;
+  const tthAssocBasic=!s.vomit && !(s.photo&&s.phono); // 反復性: 悪心なし＆光音過敏は1つ以下
+  let tthCode='2.2',tthName='緊張型頭痛（頻発反復性）';
+  if(s.daysMonth!=null&&s.daysMonth<1){tthCode='2.1';tthName='緊張型頭痛（稀発反復性）';}
+  if(s.daysMonth!=null&&s.daysMonth>=15){tthCode='2.3';tthName='慢性緊張型頭痛';}
+  if(tthCode==='2.3'){
+    out.push(dxBlock(tthCode,tthName,[
+      c(s.daysMonth>=15&&s.chronic3,'頭痛が月15日以上・3ヶ月以上'),
+      c(s.durMin!=null&&(s.durMin>=60||cont),'数時間〜持続的'),
+      c(tthChar,'両側性・圧迫/締めつけ・軽〜中等度・動作で悪化しない のうち2つ以上'),
+      c(!s.vomit && !(s.intensity>=3 && s.nausea),'重度の悪心・嘔吐がない'),
+    ]));
+  }else{
+    out.push(dxBlock(tthCode,tthName,[
+      c(s.life!=null&&s.life>=10,'発作が10回以上'),
+      c(s.durMin!=null&&s.durMin>=30&&s.durMin<=10080,'発作が30分〜7日持続'),
+      c(tthChar,'両側性・圧迫/締めつけ・軽〜中等度・動作で悪化しない のうち2つ以上'),
+      c(!s.nausea&&!s.vomit&&!(s.photo&&s.phono),'悪心・嘔吐なし、光/音過敏は1つ以下'),
+    ]));
+  }
+
+  // 3.1 群発頭痛
+  out.push(dxBlock('3.1','群発頭痛',[
+    c(s.life!=null&&s.life>=5,'発作が5回以上'),
+    c(uni&&s.orbital&&s.intensity>=3&&s.durMin!=null&&s.durMin>=15&&s.durMin<=180,'片側の眼窩/側頭部・重度・15〜180分'),
+    c(s.autoCount>=1||s.restless,'同側自律神経症状 または 落ち着きのなさ'),
+    c(s.perDay!=null&&s.perDay>=0.5&&s.perDay<=8,'頻度が2日に1回〜1日8回'),
+  ]));
+
+  // 3.2 発作性片側頭痛
+  out.push(dxBlock('3.2','発作性片側頭痛',[
+    c(s.life!=null&&s.life>=20,'発作が20回以上'),
+    c(uni&&s.orbital&&s.intensity>=3&&s.durMin!=null&&s.durMin>=2&&s.durMin<=30,'片側の眼窩/側頭部・重度・2〜30分'),
+    c(s.autoCount>=1||s.restless,'同側自律神経症状 または 落ち着きのなさ'),
+    c(s.perDay!=null&&s.perDay>5,'頻度が1日5回超'),
+    c(s.indo==='y','インドメタシンで完全に消失'),
+  ]));
+
+  // 3.3 SUNCT/SUNA
+  const sunName = s.conj && s.autoCount>=2 ? 'SUNCT（結膜充血+流涙を伴う）' : (s.autoCount>=1?'SUNA':'短時間持続性片側神経痛様頭痛発作（SUNCT/SUNA）');
+  out.push(dxBlock('3.3',sunName,[
+    c(s.life!=null&&s.life>=20,'発作が20回以上'),
+    c(uni&&(s.intensity>=2)&&s.durMin!=null&&s.durMin>=(1/60)&&s.durMin<=10,'片側・中等度以上・1〜600秒'),
+    c(s.autoCount>=1,'同側の頭部自律神経症状あり'),
+    c(s.perDay!=null&&s.perDay>=1,'頻度が1日1回以上'),
+  ]));
+
+  // 3.4 持続性片側頭痛
+  out.push(dxBlock('3.4','持続性片側頭痛',[
+    c(uni,'片側性'),
+    c(cont&&s.chronic3,'3ヶ月以上の持続性（増悪を伴う）'),
+    c(s.autoCount>=1||s.restless,'増悪時に同側自律神経症状 または 落ち着きのなさ'),
+    c(s.indo==='y','インドメタシンで完全に消失'),
+  ]));
+
+  return out;
+}
+
+/* その他一次性頭痛（誘因ベースの「考慮」） */
+function considerOthers(s){
+  const t=s.trig, list=[];
+  if(t.tg_thunder) list.push(['4.4 一次性雷鳴頭痛','突然・激烈で1分以内にピーク。<b>必ず</b>くも膜下出血・RCVS等を画像/腰椎穿刺で除外してから診断。']);
+  if(t.tg_cough) list.push(['4.1 一次性咳嗽性頭痛','咳・いきみで誘発。Chiari奇形など後頭蓋窩病変の除外（MRI）が必要。']);
+  if(t.tg_exercise) list.push(['4.2 一次性労作性頭痛','運動で誘発。くも膜下出血・動脈解離の除外が必要。']);
+  if(t.tg_sexual) list.push(['4.3 性行為に伴う一次性頭痛','初回や雷鳴様の場合はSAH・RCVSの除外が必要。']);
+  if(t.tg_cold) list.push(['4.5 寒冷刺激による頭痛','冷刺激で短時間の頭痛。']);
+  if(t.tg_pressure) list.push(['4.6 外的圧迫による頭痛','持続的圧迫・牽引で起こる。']);
+  if(s.qual==='stab'&&s.durMin!=null&&s.durMin<=0.1&&s.autoCount===0) list.push(['4.7 一次性穿刺様頭痛','数秒以内の単発/連発の刺痛で自律神経症状を伴わない。']);
+  if(t.tg_small) list.push(['4.8 銭形頭痛（nummular）','頭皮の小さな限局領域の痛み。']);
+  if(t.tg_sleep) list.push(['4.9 睡眠時頭痛','睡眠中のみ起こり目覚める。月10日以上・3ヶ月以上、自律神経症状なしが典型。50歳以降に多い。']);
+  if(s.ndph) list.push(['4.10 新規発症持続性連日性頭痛（NDPH）','発症時から連日・絶え間なく持続。二次性の除外が必要。']);
+  return list;
+}
+
+/* ---------- 判定実行 ---------- */
+function diagnose(){
+  const s=readState();
+  const all=evalAll(s);
+  const meets=all.filter(d=>d.status==='meets');
+  const probable=all.filter(d=>d.status==='probable');
+  const others=considerOthers(s);
+  let html='';
+
+  // red flag バナー
+  if(s.rf.length){
+    html+=`<div class="banner danger"><h3>⚠ 危険信号あり（${s.rf.length}項目）</h3>
+      <div>二次性頭痛の可能性を考慮し、画像検査などの精査を優先してください。</div>
+      <ul style="margin:8px 0 0;padding-left:20px">${s.rf.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  }else{
+    html+=`<div class="banner ok">明らかな危険信号（red flag）は入力されていません。ただし臨床的に二次性が疑わしい場合は精査してください。</div>`;
+  }
+
+  // 各疾患カード（一致項目を可視化）
+  const card=(d,isPrimary)=>{
+    const total=d.crits.length, pass=total-d.fails, pct=Math.round(pass/total*100);
+    const tagText=d.status==='meets'?'基準合致':(d.status==='probable'?'疑い（あと1項目）':'部分一致');
+    const col=d.status==='meets'?'var(--green)':(d.status==='probable'?'var(--amber)':'var(--gray)');
+    return `<div class="dx ${d.status} ${isPrimary?'primary':''}">
+      <div class="code">ICHD-3 ${d.code}</div>
+      <div class="name">${d.name}<span class="tag ${d.status}">${tagText}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:3px">診断基準の一致：<b>${pass}／${total} 項目</b></div>
+      <div class="meter"><i style="width:${pct}%;background:${col}"></i></div>
+      ${d.crits.map(x=>`<div class="crit ${x.ok?'y':'n'}"><span class="ic">${x.ok?'✓':'✕'}</span><span>${x.text}${x.ok?'':'　<em style="color:var(--muted);font-style:normal">← 未該当／未入力</em>'}</span></div>`).join('')}
+    </div>`;
+  };
+
+  // 序列化：合致→疑い→一致数の多い順
+  const ranked=all.slice().sort((a,b)=>{
+    if(a.fails!==b.fails) return a.fails-b.fails;
+    const pa=a.crits.length-a.fails, pb=b.crits.length-b.fails;
+    const ra=pa/a.crits.length, rb=pb/b.crits.length;
+    if(rb!==ra) return rb-ra;
+    return pb-pa;
+  });
+  // 表示に値するもの：基準合致/疑い、または2項目以上一致
+  const worth=ranked.filter(d=>d.status!=='no' || (d.crits.length-d.fails)>=2);
+
+  if(worth.length){
+    const primary=worth[0], rest=worth.slice(1,6);
+    const pLabel=primary.status==='meets'?'診断基準に合致しています'
+      :(primary.status==='probable'?'あと1項目で基準を満たします':'最も特徴が一致します');
+    html+=`<div class="rankhead"><span class="rk" style="background:var(--blue)">最も疑わしい</span>${pLabel}</div>`;
+    html+=card(primary,true);
+    if(rest.length){
+      html+=`<div class="rankhead"><span class="rk" style="background:var(--gray)">その他に考えられる</span>可能性の高い順</div>`;
+      html+=rest.map(d=>card(d,false)).join('');
+    }
+  }else{
+    html+=`<div class="banner" style="background:#eef2f6;border:1.5px solid var(--line)">
+      <b>現時点の入力では、特定の一次性頭痛を強く示唆する結果は得られませんでした。</b>
+      <div style="font-size:13px;margin-top:6px;color:var(--muted)">情報が不足している可能性があります。持続時間・部位・性状・随伴症状・発作回数などを追加で入力すると精度が上がります。以下は入力に基づく参考候補です。</div></div>`;
+    html+=ranked.filter(d=>(d.crits.length-d.fails)>=1).slice(0,3).map(d=>card(d,false)).join('');
+  }
+
+  if(others.length){
+    html+=`<div class="rankhead"><span class="rk" style="background:var(--amber)">誘因・特殊パターンから考慮</span></div>`+
+      others.map(o=>`<div class="consider"><b>${o[0]}</b><br>${o[1]}</div>`).join('');
+  }
+
+  html+=`<div class="disc"><b>注意：</b>本結果はICHD-3に基づく参考判定です。確定診断・治療は医師の総合判断によります。一次性頭痛の診断には二次性頭痛の除外が前提です。必要に応じて頭痛ダイアリーや画像検査を併用してください。</div>`;
+
+  const r=$('result'); r.innerHTML=html; r.style.display='block';
+  $('form').classList.add('hidden');
+  $('btnbar').querySelector('.primary').textContent='入力に戻る';
+  $('btnbar').querySelector('.primary').setAttribute('onclick','backToForm()');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function backToForm(){
+  $('result').style.display='none';$('form').classList.remove('hidden');
+  const p=$('btnbar').querySelector('.primary');p.textContent='判定する';p.setAttribute('onclick','diagnose()');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){
+  document.querySelectorAll('#form input').forEach(el=>{if(el.type==='checkbox'||el.type==='radio')el.checked=false;else el.value='';});
+  $('indo-u').checked=true; $('durUnit').value='1';
+  document.querySelectorAll('.chk').forEach(w=>w.classList.remove('on'));
+  toggle('aura-detail',false);
+  toggle('migdays-wrap',false);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggle(id,show){$(id).classList.toggle('hidden',!show)}
+
+/* ---------- タブ ---------- */
+function showTab(t){
+  ['dx','tx','ref'].forEach(x=>{
+    $('tab-'+x).classList.toggle('hidden',x!==t);
+    $('t-'+x).classList.toggle('active',x===t);
+  });
+  $('btnbar').style.display = t==='dx'?'flex':'none';
+  window.scrollTo({top:0});
+}
+
+
+/* ---------- リファレンス（ICHD-3全分類） ---------- */
+const TMPL=`二次性頭痛の一般診断基準（共通テンプレート）
+A. 基準Cを満たす頭痛
+B. 頭痛を起こしうると科学的に証明された別の疾患が診断されている
+C. 因果関係の根拠として次の2つ以上：
+   ① 原因疾患の発症と時間的に関連して頭痛が出現
+   ② 原因疾患の悪化/改善と並行して頭痛が悪化/改善
+   ③ 原因疾患に典型的な頭痛の特徴がある
+   ④ その他の因果関係を示す根拠がある
+D. 他のICHD-3診断でうまく説明されない
+※下位分類はいずれもこのテンプレートに各疾患固有の条件を加えて診断します。`;
+
+const REF=[
+ {t:"1. 片頭痛 Migraine",items:[
+  {c:"1.1",n:"前兆のない片頭痛",x:`A. 基準B〜Dを満たす発作が5回以上
+B. 発作の持続時間は4〜72時間（未治療または治療不成功時）
+C. 次の4項目中2項目以上：
+   ① 片側性　② 拍動性　③ 中等度〜重度の強さ　④ 日常的動作（歩行・階段昇降等）で増悪する／動作を避ける
+D. 頭痛発作中に次の1つ以上：
+   ① 悪心または嘔吐　② 光過敏かつ音過敏
+E. 他のICHD-3診断でうまく説明されない
+（注：小児・思春期では2〜72時間でも可）`},
+  {c:"1.2",n:"前兆のある片頭痛",x:`A. 基準B・Cを満たす発作が2回以上
+B. 完全可逆性の前兆症状が1つ以上：視覚／感覚／言語・発話／運動／脳幹／網膜
+C. 次の6項目中3項目以上：
+   ① 1つ以上の前兆が5分以上かけて緩徐に進展
+   ② 2つ以上の前兆が連続して起こる
+   ③ 個々の前兆が5〜60分持続（運動症状は最長72時間）
+   ④ 1つ以上の前兆が片側性
+   ⑤ 1つ以上が陽性症状（閃輝・チクチク感など）
+   ⑥ 前兆中または60分以内に頭痛が続く
+D. 他のICHD-3診断でうまく説明されない（TIA等の除外）
+亜型：1.2.1 典型的前兆を伴う片頭痛／1.2.2 脳幹性前兆を伴う片頭痛／1.2.3 片麻痺性片頭痛／1.2.4 網膜片頭痛`},
+  {c:"1.3",n:"慢性片頭痛",x:`A. 片頭痛様または緊張型様の頭痛が月15日以上・3ヶ月以上あり、基準B・Cを満たす
+B. 前兆のない片頭痛(1.1)を5回以上、または前兆のある片頭痛(1.2)の既往がある
+C. 月8日以上・3ヶ月以上、次のいずれかを満たす：
+   ① 1.1の基準C・D　② 1.2の基準B・C　③ 発症時に片頭痛と考えられトリプタン/エルゴタミンで改善
+D. 他のICHD-3診断でうまく説明されない
+（薬物乱用がある場合は 8.2 薬物乱用頭痛 も併記）`},
+  {c:"1.4",n:"片頭痛の合併症",x:`1.4.1 片頭痛発作重積：衰弱させる片頭痛発作が72時間を超えて持続（睡眠や薬による短い中断は許容）
+1.4.2 遷延性前兆（脳梗塞を伴わない）：前兆症状が1週間以上持続し、画像で梗塞所見なし
+1.4.3 片頭痛性脳梗塞：前兆症状の1つ以上が60分を超えて持続し、画像で対応領域の虚血性病変を認める
+1.4.4 片頭痛前兆により誘発される痙攣発作：前兆のある片頭痛の前兆中または60分以内にてんかん発作が出現`},
+  {c:"1.5",n:"片頭痛の疑い",x:`1.1 または 1.2 の診断基準のうち1項目のみを欠き、かつ他のICHD-3診断を満たさないもの。
+1.5.1 前兆のない片頭痛の疑い／1.5.2 前兆のある片頭痛の疑い`},
+  {c:"1.6",n:"片頭痛に関連する周期性症候群",x:`1.6.1 反復性消化管障害：
+・1.6.1.1 周期性嘔吐症候群（激しい悪心・嘔吐の定型的発作が5回以上、1時間〜10日持続、ピーク時は1時間に4回以上嘔吐、発作間欠期は無症状）
+・1.6.1.2 腹部片頭痛（正中/臍周囲の中等度以上の鈍い腹痛発作が5回以上、2〜72時間持続、食欲不振・悪心・嘔吐・蒼白のうち2つ以上を伴う。小児に多い）
+1.6.2 良性発作性めまい：前触れなく生じ自然軽快する回転性めまい発作が5回以上（小児）
+1.6.3 良性発作性斜頸：乳幼児にみられる反復性の頭部傾斜発作（数分〜数日で自然軽快）`},
+ ]},
+ {t:"2. 緊張型頭痛 TTH",items:[
+  {c:"2.1",n:"稀発反復性緊張型頭痛",x:`A. 平均月1日未満（年12日未満）で、基準B〜Dを満たす頭痛が10回以上
+B. 30分〜7日持続
+C. 次の4項目中2項目以上：
+   ① 両側性　② 圧迫・締めつけ（非拍動性）　③ 軽度〜中等度　④ 日常的動作で増悪しない
+D. 両方を満たす：① 悪心・嘔吐がない　② 光過敏・音過敏は最大1つ
+E. 他のICHD-3診断でうまく説明されない`},
+  {c:"2.2",n:"頻発反復性緊張型頭痛",x:`A. 平均月1〜14日・3ヶ月以上（年12日以上180日未満）で、基準B〜Dを満たす頭痛が10回以上
+B〜E. 2.1 と同じ`},
+  {c:"2.3",n:"慢性緊張型頭痛",x:`A. 月15日以上・3ヶ月以上（年180日以上）で、基準B〜Dを満たす
+B. 数時間〜数日持続、または持続性
+C. 次の4項目中2項目以上：① 両側性　② 圧迫・締めつけ　③ 軽度〜中等度　④ 日常動作で増悪しない
+D. 両方：① 光過敏・音過敏・軽度悪心は最大1つ　② 中等度〜重度の悪心や嘔吐はない
+E. 他のICHD-3診断でうまく説明されない`},
+  {c:"2.4",n:"緊張型頭痛の疑い",x:`いずれかの緊張型頭痛の基準を1項目だけ欠き、他の診断も満たさないもの。`},
+ ]},
+ {t:"3. 三叉神経・自律神経性頭痛 TACs",items:[
+  {c:"3.1",n:"群発頭痛",x:`A. 基準B〜Dを満たす発作が5回以上
+B. 重度〜非常に重度の片側性の眼窩・眼窩上・側頭部痛（いずれか/組合せ）で15〜180分持続（未治療時）
+C. 次の一方または両方：
+   ① 頭痛と同側の自律神経症状/徴候が1つ以上（結膜充血/流涙、鼻閉/鼻漏、眼瞼浮腫、前額・顔面発汗、縮瞳/眼瞼下垂）
+   ② 落ち着きのなさ・興奮（restlessness/agitation）
+D. 頻度は2日に1回〜1日8回
+E. 他のICHD-3診断でうまく説明されない
+亜型：3.1.1 反復性群発頭痛／3.1.2 慢性群発頭痛`},
+  {c:"3.2",n:"発作性片側頭痛",x:`A. 基準B〜Eを満たす発作が20回以上
+B. 重度の片側性の眼窩・眼窩上・側頭部痛で2〜30分持続
+C. 同側の自律神経症状が1つ以上、または落ち着きのなさ
+D. 頻度は1日5回超
+E. インドメタシン治療量で完全に消失
+F. 他のICHD-3診断でうまく説明されない`},
+  {c:"3.3",n:"短時間持続性片側神経痛様頭痛発作（SUNCT/SUNA）",x:`A. 基準B〜Dを満たす発作が20回以上
+B. 中等度〜重度の片側性頭痛（眼窩・眼窩上・側頭部その他三叉神経領域）で1〜600秒持続。単発・連発・鋸歯状
+C. 頭痛と同側の頭部自律神経症状が1つ以上
+D. 頻度は1日1回以上
+E. 他のICHD-3診断でうまく説明されない
+亜型：3.3.1 SUNCT（結膜充血かつ流涙を伴う）／3.3.2 SUNA`},
+  {c:"3.4",n:"持続性片側頭痛",x:`A. 基準B〜Dを満たす片側性頭痛
+B. 3ヶ月以上持続し、中等度以上の増悪を伴う
+C. 次の一方または両方：① 増悪時に同側の自律神経症状が1つ以上　② 落ち着きのなさ、または体動による増悪
+D. インドメタシン治療量で完全に消失
+E. 他のICHD-3診断でうまく説明されない`},
+  {c:"3.5",n:"TACsの疑い",x:`いずれかのTACの基準を1項目だけ欠くもの。`},
+ ]},
+ {t:"4. その他の一次性頭痛",items:[
+  {c:"4.1",n:"一次性咳嗽性頭痛",x:`A. 基準B〜Dを満たす頭痛が2回以上
+B. 咳・いきみ・Valsalva手技に伴ってのみ誘発
+C. 突然発症
+D. 1秒〜2時間持続
+E. 他のICHD-3診断でうまく説明されない（Chiari奇形など後頭蓋窩病変をMRIで除外）`},
+  {c:"4.2",n:"一次性労作性頭痛",x:`A. 頭痛が2回以上、基準B・Cを満たす
+B. 激しい身体運動の最中または直後にのみ誘発
+C. 48時間未満持続
+D. 他のICHD-3診断でうまく説明されない（くも膜下出血・動脈解離の除外）`},
+  {c:"4.3",n:"性行為に伴う一次性頭痛",x:`A. 頭頸部痛が2回以上、基準B〜Dを満たす
+B. 性行為中にのみ誘発
+C. 次の一方または両方：① 性的興奮の高まりとともに増強　② オルガスム直前または時に突然激烈
+D. 重度では1分〜24時間、軽度では最長72時間持続
+E. 他のICHD-3診断でうまく説明されない（初回・雷鳴様はSAH/RCVS除外）`},
+  {c:"4.4",n:"一次性雷鳴頭痛",x:`A. 基準B・Cを満たす重度の頭痛
+B. 突然発症し1分未満で最大強度に達する
+C. 5分以上持続
+D. 他のICHD-3診断でうまく説明されない
+※必ずくも膜下出血・RCVS・静脈洞血栓症等を画像/腰椎穿刺で除外`},
+  {c:"4.5",n:"寒冷刺激による頭痛",x:`4.5.1 外的寒冷刺激による頭痛／4.5.2 寒冷物質の摂取・吸入による頭痛
+寒冷刺激の直後に前頭・側頭部痛が出現し、刺激除去後10〜30分以内に消失。`},
+  {c:"4.6",n:"外的圧迫による頭痛",x:`4.6.1 外的圧迫による頭痛（帽子・ゴーグル等）／4.6.2 外的牽引による頭痛
+持続的な圧迫/牽引中に出現し、解除後1時間以内に消失。圧迫部位に最強。`},
+  {c:"4.7",n:"一次性穿刺様頭痛",x:`A. 自発的な単発または連発の刺痛で基準B〜Dを満たす
+B. 各刺痛は数秒以内
+C. 不規則な頻度で1日1回〜多数回反復
+D. 頭部自律神経症状を伴わない
+E. 他のICHD-3診断でうまく説明されない`},
+  {c:"4.8",n:"銭形頭痛（nummular）",x:`A. 持続性または間欠性の頭痛で基準Bを満たす
+B. 頭皮の限局領域のみに感じ、4特徴すべて：境界明瞭・大きさと形が一定・円形/楕円形・直径1〜6cm
+C. 他のICHD-3診断でうまく説明されない`},
+  {c:"4.9",n:"睡眠時頭痛",x:`A. 基準B〜Eを満たす反復性発作
+B. 睡眠中にのみ発生し覚醒させる
+C. 月10日以上・3ヶ月以上
+D. 覚醒後15分〜4時間持続
+E. 頭部自律神経症状や落ち着きのなさを伴わない
+F. 他のICHD-3診断でうまく説明されない`},
+  {c:"4.10",n:"新規発症持続性連日性頭痛（NDPH）",x:`A. 基準B・Cを満たす持続性頭痛
+B. 明確に記憶される発症で、24時間以内に持続的・絶え間なくなる
+C. 3ヶ月以上持続
+D. 他のICHD-3診断でうまく説明されない`},
+ ]},
+ {t:"5. 頭頸部外傷・傷害による頭痛",note:TMPL,items:[
+  {c:"5.1",n:"頭部外傷による急性頭痛",x:`A. 基準C・Dを満たす頭痛
+B. 頭部外傷がある
+C. 次のいずれかから7日以内に頭痛が出現：① 受傷　② 意識回復　③ 頭痛を感じられなくする薬剤の中止
+D. 次のいずれか：① 受傷後3ヶ月以内に消失　② まだ3ヶ月経過していない
+亜型：5.1.1 中等度〜重度の外傷による（GCS13未満／30分超の意識消失／24時間超の外傷後健忘／画像上の外傷性病変 等のいずれか）／5.1.2 軽度の外傷による`},
+  {c:"5.2",n:"頭部外傷による持続性頭痛",x:`5.1と同様に受傷後7日以内に出現し、<b>3ヶ月を超えて持続</b>するもの。
+亜型：5.2.1 中等度〜重度の外傷による／5.2.2 軽度の外傷による（脳振盪後症候群と重複しうる）`},
+  {c:"5.3",n:"むち打ちによる急性頭痛",x:`A. 基準C・Dを満たす頭痛
+B. 頸部痛・頭痛を伴うむち打ち損傷がある
+C. むち打ちから7日以内に頭痛が出現
+D. 3ヶ月以内に消失（またはまだ3ヶ月経過していない）`},
+  {c:"5.4",n:"むち打ちによる持続性頭痛",x:`5.3と同様に出現し、3ヶ月を超えて持続するもの。`},
+  {c:"5.5",n:"開頭術による急性頭痛",x:`開頭術後（術後・意識回復・薬剤中止のいずれかから）7日以内に出現し、3ヶ月以内に消失（またはまだ3ヶ月未経過）。術創部に最強のことが多い。`},
+  {c:"5.6",n:"開頭術による持続性頭痛",x:`5.5と同様に出現し、3ヶ月を超えて持続するもの。`},
+ ]},
+ {t:"6. 頭頸部血管障害による頭痛",note:TMPL,items:[
+  {c:"6.1",n:"脳虚血イベントによる頭痛",x:`6.1.1 急性虚血性脳卒中による頭痛：卒中と時間的に密接に関連して出現し、安定・改善と並行して改善。
+6.1.2 一過性脳虚血発作（TIA）による頭痛：TIAと同時に出現し24時間以内に消失。`},
+  {c:"6.2",n:"非外傷性頭蓋内出血による頭痛",x:`6.2.1 脳内出血による頭痛：出血と時間的に関連し、しばしば突然発症。
+6.2.2 くも膜下出血（SAH）による頭痛：突然（多くは雷鳴様）に出現。<b>雷鳴頭痛では最優先で除外</b>（CT→必要により腰椎穿刺）。
+6.2.3 急性硬膜下血腫による頭痛`},
+  {c:"6.3",n:"未破裂血管奇形による頭痛",x:`6.3.1 未破裂嚢状動脈瘤（新規頭痛＋有痛性動眼神経麻痺は切迫破裂のサイン）／6.3.2 動静脈奇形（AVM）／6.3.3 硬膜動静脈瘻（拍動性耳鳴を伴いうる）／6.3.4 海綿状血管腫／6.3.5 脳三叉神経・軟膜血管腫症（Sturge-Weber）`},
+  {c:"6.4",n:"動脈炎による頭痛",x:`6.4.1 巨細胞性動脈炎（GCA）による頭痛：<b>50歳以上の新規頭痛</b>＋ESR/CRP上昇・側頭動脈の圧痛/怒張・顎跛行・視力障害など。生検/超音波/造影で診断。失明予防のためステロイドを急ぐ（高用量で3日以内に頭痛は著明改善）。
+6.4.2 原発性中枢神経系血管炎／6.4.3 二次性中枢神経系血管炎`},
+  {c:"6.5",n:"頸部頸動脈・椎骨動脈疾患による頭痛",x:`6.5.1 動脈解離による頭痛・顔面痛・頸部痛：解離と<b>同側</b>の頭頸部痛。突然発症が多く、Horner症候群や脳虚血症状を伴えば強く疑う。
+6.5.2 動脈内膜切除術後頭痛／6.5.3 頸動脈・椎骨動脈の血管形成術/ステント術後頭痛`},
+  {c:"6.6",n:"頭蓋内静脈疾患による頭痛",x:`6.6.1 脳静脈血栓症（CVT）による頭痛：頭痛はほぼ必発。進行性・びまん性で、頭蓋内圧亢進徴候（乳頭浮腫）・痙攣・局所神経症状を伴いうる。雷鳴様のことも。産褥期・経口避妊薬・血栓性素因で注意。
+6.6.2 頭蓋内静脈洞ステント術後頭痛`},
+  {c:"6.7",n:"その他の急性頭蓋内動脈障害による頭痛",x:`6.7.1 可逆性脳血管攣縮症候群（RCVS）による頭痛：<b>1〜2週間のうちに反復する雷鳴頭痛</b>が典型。入浴・怒責・性行為などで誘発。画像で数珠状攣縮、3ヶ月以内に正常化。
+6.7.2 頭蓋内動脈解離による頭痛／6.7.3 血管内治療後頭痛／6.7.4 血管造影による頭痛`},
+  {c:"6.8",n:"遺伝性血管症による頭痛",x:`6.8.1 CADASIL（前兆のある片頭痛様発作＋皮質下梗塞・白質脳症。NOTCH3変異）／6.8.2 MELAS／6.8.3 その他の遺伝性血管症`},
+  {c:"6.9",n:"下垂体卒中による頭痛",x:`突然の重度頭痛＋悪心・視力視野障害・眼筋麻痺・意識障害。MRIで下垂体の出血/梗塞。雷鳴頭痛の鑑別の一つ。`},
+ ]},
+ {t:"7. 非血管性頭蓋内疾患による頭痛",note:TMPL,items:[
+  {c:"7.1",n:"脳脊髄液圧上昇による頭痛",x:`7.1.1 特発性頭蓋内圧亢進症（IIH）による頭痛：
+A. 新規の頭痛またはその著明な悪化
+B. 次の両方：① IIHと診断されている　② 髄液圧が250mmCSFを超える（肥満小児では280超）
+C. 次の一方または両方：① 乳頭浮腫　② IIHと時間的関連をもって頭痛が出現/悪化、または頭痛が発見の契機
+D. 他のICHD-3診断でうまく説明されない
+（肥満の若年女性に多い。一過性視覚障害・拍動性耳鳴を伴いうる）
+7.1.2 代謝・中毒・ホルモン性の頭蓋内圧上昇による頭痛／7.1.3 染色体異常症に伴う頭蓋内圧上昇による頭痛／7.1.4 水頭症による頭痛`},
+  {c:"7.2",n:"低髄液圧による頭痛",x:`A. 基準Cを満たす頭痛
+B. 髄液圧低下（60mmCSF未満）または画像上の髄液漏出所見
+C. 低髄液圧/髄液漏出と時間的関連をもって出現、または頭痛が発見の契機
+D. 他のICHD-3診断でうまく説明されない
+<b>起立で増悪・臥位で軽快する体位性頭痛が典型</b>。
+7.2.1 硬膜穿刺後頭痛（PDPH：穿刺後5日以内に出現。多くは2週間以内に自然軽快。難治例に硬膜外自家血パッチ）
+7.2.2 髄液瘻性頭痛
+7.2.3 特発性低髄液圧性頭痛（SIH：造影MRIのびまん性硬膜増強・脊椎レベルの漏出検索）`},
+  {c:"7.3",n:"非感染性炎症性頭蓋内疾患による頭痛",x:`7.3.1 神経サルコイドーシス／7.3.2 無菌性（非感染性）髄膜炎／7.3.3 その他の非感染性炎症性疾患／7.3.4 リンパ球性下垂体炎／7.3.5 HaNDL症候群（片麻痺・失語などの神経症状を伴う片頭痛様発作＋髄液リンパ球増多。3ヶ月以内に消退）`},
+  {c:"7.4",n:"頭蓋内腫瘍による頭痛",x:`7.4.1 頭蓋内腫瘍による頭痛：進行性・朝方や臥位で増悪・Valsalvaで増悪が古典的特徴（実際は非特異的なことも多い）。
+第三脳室コロイド嚢胞では体位性/雷鳴様頭痛の反復に注意。
+7.4.2 癌性髄膜炎による頭痛／7.4.3 視床下部・下垂体の分泌過多/分泌不全による頭痛`},
+  {c:"7.5",n:"髄腔内注射による頭痛",x:`髄腔内注射後4日以内に出現。臥位でも持続する点で低髄液圧性と異なりうる。`},
+  {c:"7.6",n:"てんかん発作による頭痛",x:`7.6.1 てんかん性半側頭痛（発作と同側の頭痛が発作中に出現）／7.6.2 てんかん発作後頭痛（発作後3時間以内に出現し、72時間以内に消失）`},
+  {c:"7.7",n:"Chiari奇形I型（CM1）による頭痛",x:`A. 後頭部/後頭下部の頭痛で基準Cを満たす
+B. MRIで小脳扁桃下垂5mm以上などCM1の所見
+C. 次の2つ以上：① 咳・Valsalvaで誘発　② 5分未満の短い持続　③ CM1に関連する他症状（脳幹・小脳・下位脳神経症状）
+D. 他のICHD-3診断でうまく説明されない`},
+  {c:"7.8",n:"その他の非血管性頭蓋内疾患による頭痛"},
+ ]},
+ {t:"8. 物質またはその離脱による頭痛",note:TMPL,items:[
+  {c:"8.1",n:"物質の使用・曝露による頭痛",x:`主な亜型：8.1.1 NO供与体（ニトログリセリン等：即時型/遅発型）／8.1.2 PDE阻害薬（シルデナフィル等）／8.1.3 一酸化炭素（CO）／8.1.4 アルコール（即時型/遅発型＝二日酔い）／8.1.5 食品・添加物（グルタミン酸ナトリウム等）／8.1.6 コカイン／8.1.7 ヒスタミン／8.1.8 CGRP／8.1.9 急性昇圧物質／8.1.10 その他の薬剤の使用による／8.1.11 その他の物質への長期曝露による`},
+  {c:"8.2",n:"薬物乱用頭痛（MOH）",x:`A. 既存の頭痛疾患をもつ患者で、頭痛が月15日以上
+B. 急性期・対症治療薬を<b>3ヶ月を超えて</b>定期的に乱用：
+   ・エルゴタミン／トリプタン／オピオイド／複合鎮痛薬 … <b>月10日以上</b>
+   ・単純鎮痛薬（アセトアミノフェン・NSAIDs）や複数薬剤の組合せ … <b>月15日以上</b>
+C. 他のICHD-3診断でうまく説明されない
+（対応：原因薬の中止・制限＋予防薬の導入。CGRP関連薬は乱用併存例でも有効性の報告あり）`},
+  {c:"8.3",n:"物質離脱による頭痛",x:`8.3.1 カフェイン離脱頭痛（200mg/日以上×2週間超の摂取を中断後24時間以内に出現。カフェイン100mg摂取で1時間以内に軽快）
+8.3.2 オピオイド離脱頭痛／8.3.3 エストロゲン離脱頭痛（ピル休薬期の頭痛など）／8.3.4 その他の慢性使用物質からの離脱による頭痛`},
+ ]},
+ {t:"9. 感染症による頭痛",note:TMPL,items:[
+  {c:"9.1",n:"頭蓋内感染による頭痛",x:`9.1.1 細菌性髄膜炎・髄膜脳炎（<b>発熱＋項部硬直＋意識変容を伴う頭痛は緊急</b>）／9.1.2 ウイルス性髄膜炎・脳炎／9.1.3 頭蓋内真菌・その他の寄生体感染（免疫不全で注意）／9.1.4 限局性脳感染（脳膿瘍・硬膜下蓄膿など）`},
+  {c:"9.2",n:"全身感染症による頭痛",x:`9.2.1 全身性細菌感染による頭痛／9.2.2 全身性ウイルス感染による頭痛（インフルエンザ等）／9.2.3 その他の全身感染による頭痛
+発熱とともにびまん性の頭痛。髄膜刺激徴候があれば9.1の精査を。`},
+ ]},
+ {t:"10. ホメオスターシス障害による頭痛",note:TMPL,items:[
+  {c:"10.1",n:"低酸素血症・高炭酸ガス血症による頭痛",x:`10.1.1 高山性頭痛（2500m超への登高後24時間以内に出現）／10.1.2 飛行機頭痛（降下中の重度・片側眼窩部痛が典型）／10.1.3 潜水時頭痛（CO2蓄積による）／10.1.4 睡眠時無呼吸による頭痛（起床時の両側性頭痛、4時間以内に消失、月15日超）`},
+  {c:"10.2",n:"透析頭痛",x:`血液透析中に出現し、72時間以内に消失。透析条件の調整や腎移植で消失しうる。`},
+  {c:"10.3",n:"高血圧性頭痛",x:`収縮期180mmHg以上または拡張期120mmHg以上の発作性上昇に時間的に関連。
+10.3.1 褐色細胞腫（発作性高血圧＋頭痛・発汗・動悸）／10.3.2 高血圧緊急症（脳症を伴わない）／10.3.3 高血圧性脳症／10.3.4 子癇前症・子癇（<b>妊娠中の新規頭痛では血圧・尿蛋白を必ず確認</b>）／10.3.5 自律神経過反射（脊髄損傷患者）`},
+  {c:"10.4",n:"甲状腺機能低下症による頭痛",x:`両側性・非拍動性・持続性が典型。ホルモン補正と並行して改善。`},
+  {c:"10.5",n:"絶食による頭痛",x:`8時間以上の絶食中に出現し、摂食後72時間以内に消失。`},
+  {c:"10.6",n:"心臓性頭痛",x:`心筋虚血の際に出現する頭痛。労作で誘発され、安静・ニトログリセリンで軽快。<b>片頭痛と誤診するとトリプタン（血管収縮薬）が禁忌のため重要な鑑別</b>。`},
+  {c:"10.7",n:"その他のホメオスターシス障害による頭痛"},
+ ]},
+ {t:"11. 頭蓋・頸・眼・耳・鼻・副鼻腔・歯・口などの障害による頭痛・顔面痛",note:TMPL,items:[
+  {c:"11.1",n:"頭蓋骨の障害による頭痛",x:`骨病変（骨髄炎・腫瘍・Paget病など）の証拠があり、病変部位に一致した頭痛。`},
+  {c:"11.2",n:"頸部の障害による頭痛",x:`11.2.1 頸原性頭痛：
+A. 基準Cを満たす頭痛
+B. 頭痛の原因となりうる頸椎・頸部軟部組織の疾患/病変の臨床的・画像的証拠
+C. 次の2つ以上：① 頸部病変の発症と時間的関連をもって頭痛が出現　② 病変の改善と並行して頭痛が改善　③ 頸部可動域が制限され誘発手技で頭痛が再現　④ 頸部の構造・神経の診断的ブロックで頭痛が消失
+D. 他のICHD-3診断でうまく説明されない
+11.2.2 咽頭後腱炎による頭痛／11.2.3 頭頸部ジストニアによる頭痛`},
+  {c:"11.3",n:"眼の障害による頭痛",x:`11.3.1 急性閉塞隅角緑内障（眼痛・充血・霧視・悪心を伴う頭痛。<b>眼圧測定を</b>）／11.3.2 屈折異常による頭痛／11.3.3 眼の炎症性疾患による頭痛（虹彩炎・強膜炎等）／11.3.4 滑車部炎（trochleitis）による頭痛`},
+  {c:"11.4",n:"耳の障害による頭痛",x:`耳疾患（中耳炎・外耳炎等）の証拠＋同側の頭痛・耳痛。`},
+  {c:"11.5",n:"鼻・副鼻腔の障害による頭痛",x:`11.5.1 急性鼻副鼻腔炎による頭痛（膿性鼻漏・前傾姿勢での増悪。上顎洞炎では頬部・上歯の痛み）／11.5.2 慢性・再発性鼻副鼻腔炎による頭痛
+※「慢性副鼻腔炎のせい」と自己判断されている頭痛の多くは片頭痛・緊張型頭痛。`},
+  {c:"11.6",n:"歯の障害による頭痛",x:`歯・歯周組織の疾患による。通常は局所痛だが、三叉神経領域に関連痛を生じうる。`},
+  {c:"11.7",n:"顎関節症（TMD）による頭痛",x:`A. 基準Cを満たす頭痛（側頭部・顔面部に多い）
+B. TMDの臨床的・画像的証拠（関節雑音・開口制限・咀嚼筋圧痛など）
+C. 次の2つ以上：① TMD発症と時間的関連をもって出現　② TMDの改善と並行して改善　③ 顎の運動・咀嚼・パラファンクションで頭痛が誘発/増悪　④ 側頭筋部などの触診で頭痛が再現
+D. 他のICHD-3診断でうまく説明されない`},
+  {c:"11.8",n:"茎突舌骨靱帯炎による頭痛（Eagle症候群）",x:`咽頭・頸部・顔面の痛みが嚥下・頸部回旋で増悪。画像で茎状突起の延長/靱帯石灰化。局所麻酔薬の注入で痛みが軽快。`},
+  {c:"11.9",n:"その他の頭蓋・頸・眼・耳・鼻・副鼻腔・歯・口の障害による頭痛"},
+ ]},
+ {t:"12. 精神疾患による頭痛",note:TMPL,items:[
+  {c:"12.1",n:"身体化障害による頭痛",x:`身体化障害（多彩な身体症状の既往）の経過中に生じ、その一部として最もよく説明される頭痛。`},
+  {c:"12.2",n:"精神病性障害による頭痛",x:`頭痛の原因に関する妄想と時間的に関連して出現し、妄想の消退とともに軽快する頭痛。`},
+ ]},
+ {t:"13. 脳神経の有痛性病変およびその他の顔面痛",items:[
+  {c:"13.1",n:"三叉神経の病変・疾患による疼痛",x:`13.1.1 三叉神経痛：
+A. 三叉神経1枝以上の領域に生じ、神経支配領域を越えて放散しない、反復性・発作性の片側顔面痛で基準B・Cを満たす
+B. 次のすべて：① 数分の1秒〜2分の持続　② 重度の強さ　③ 電撃様・射抜くような・刺すような・鋭い性質
+C. 罹患領域への無害な刺激（洗顔・会話・咀嚼・歯磨きなど）で誘発される
+D. 他のICHD-3診断でうまく説明されない
+亜型：
+・13.1.1.1 典型的三叉神経痛（MRI/術中所見で神経血管圧迫による三叉神経根の形態変化。純粋発作性／持続痛併存 に細分）
+・13.1.1.2 二次性三叉神経痛（多発性硬化症／脳橋小脳角腫瘍／その他の原因病変）
+・13.1.1.3 特発性三叉神経痛（圧迫も原因疾患も証明されない）
+13.1.2 有痛性三叉神経ニューロパチー：
+・13.1.2.1 帯状疱疹による急性型（発疹から3ヶ月以内。第1枝に多い）
+・13.1.2.2 帯状疱疹後三叉神経痛（PHN：3ヶ月を超えて持続。灼熱痛・アロディニア）
+・13.1.2.3 外傷後（歯科処置・外傷後など。感覚障害を伴う持続痛）
+・13.1.2.4 その他の疾患による`},
+  {c:"13.2",n:"舌咽神経の病変・疾患による疼痛",x:`13.2.1 舌咽神経痛：
+A. 舌後方・扁桃窩・咽頭・下顎角/耳の奥（舌咽神経領域）の反復性・発作性の片側痛で基準B・Cを満たす
+B. 次のすべて：① 数秒〜2分の持続　② 重度の強さ　③ 電撃様・射抜くような・刺すような・鋭い性質
+C. 嚥下・咳・会話・あくびで誘発される
+D. 他のICHD-3診断でうまく説明されない
+（迷走神経を介する失神・徐脈を伴うことがある）
+13.2.2 有痛性舌咽神経ニューロパチー（持続痛型。原因疾患の証明を要する）`},
+  {c:"13.3",n:"中間神経（顔面神経）の病変・疾患による疼痛",x:`13.3.1 中間神経痛：外耳道深部に感じる数秒〜数分の発作性・電撃様の片側痛。外耳道後壁などへの刺激で誘発される。
+13.3.2 有痛性中間神経ニューロパチー：帯状疱疹による（Ramsay Hunt症候群：耳介の疱疹＋顔面神経麻痺±難聴・めまい）ほか。`},
+  {c:"13.4",n:"後頭神経痛",x:`A. 大後頭神経・小後頭神経・第3後頭神経の支配領域の片側または両側の痛みで、基準B〜Dを満たす
+B. 次の3項目中2項目以上：① 数秒〜数分持続する発作性の痛みの反復　② 重度の強さ　③ 電撃様・射抜くような・刺すような性質
+C. 次の両方：① 頭皮・毛髪への無害な刺激で感覚異常・アロディニア　② 罹患神経走行部の圧痛、または神経出口部/C2領域のトリガーポイント
+D. 罹患神経の局所麻酔薬ブロックで一時的に痛みが消失
+E. 他のICHD-3診断でうまく説明されない
+（頸原性頭痛・環軸関節由来の痛みとの鑑別を要する）`},
+  {c:"13.5",n:"頸舌症候群",x:`急激な頸部回旋で誘発される、後頭部/上部頸部の急性の鋭い・刺すような片側痛（数秒〜数分）＋同側の舌の異常感覚・しびれ・不随意的な姿勢の異常。C2腹側枝の一過性圧迫による。`},
+  {c:"13.6",n:"有痛性視神経炎",x:`片側の眼窩後部・眼周囲の痛みで、<b>眼球運動により増悪</b>し、視神経炎（視力低下・RAPD、MRIでの視神経造影効果）と時間的に関連して出現。脱髄疾患（MS・NMOSD）の検索を。`},
+  {c:"13.7",n:"虚血性眼運動神経麻痺による頭痛",x:`同側の前頭部・眼窩周囲の痛みが、虚血性の動眼・滑車・外転神経麻痺（糖尿病性など）と時間的に関連して出現（痛みが麻痺に先行しうる）。<b>動眼神経麻痺で瞳孔散大があれば動脈瘤の除外を優先</b>。`},
+  {c:"13.8",n:"Tolosa-Hunt症候群",x:`A. 基準Cを満たす片側の眼窩・眼窩周囲の頭痛
+B. 海綿静脈洞・上眼窩裂・眼窩の肉芽腫性炎症（MRIまたは生検で証明）＋同側の動眼・滑車・外転神経の1つ以上の麻痺
+C. 次の両方：① 麻痺は頭痛と同時または2週間以内に出現　② 頭痛は麻痺と同側の眼窩周囲
+D. ステロイドにより頭痛・麻痺が改善
+E. 他のICHD-3診断でうまく説明されない（腫瘍・血管炎・サルコイドーシス等の除外が前提）`},
+  {c:"13.9",n:"傍三叉神経眼交感症候群（Raeder症候群）",x:`三叉神経第1枝領域（±第2枝）の持続性の片側痛＋同側のHorner症候群。中頭蓋窩または同側頸動脈の疾患（解離など）の証拠を要する。`},
+  {c:"13.10",n:"再発性有痛性眼筋麻痺性ニューロパチー（RPON）",x:`A. 基準Bを満たす発作が2回以上
+B. 片側頭痛＋同側の動眼・滑車・外転神経の1つ以上の麻痺（頭痛は麻痺に先行するか、4日以内に麻痺が出現）
+C. 適切な検査で眼窩・トルコ鞍傍・後頭蓋窩の病変が除外されている
+D. 他のICHD-3診断でうまく説明されない（旧称：眼筋麻痺性片頭痛）`},
+  {c:"13.11",n:"口腔内灼熱症候群（BMS）",x:`A. 基準B・Cを満たす口腔内の痛み
+B. 3ヶ月を超えて、1日2時間超・連日反復する
+C. 次の両方：① 灼熱感の性質　② 口腔粘膜の表面に感じる
+D. 口腔粘膜は外観正常で、感覚検査を含め局所・全身の原因（カンジダ・鉄/亜鉛/ビタミン欠乏・薬剤性・シェーグレン症候群等）が除外されている
+E. 他のICHD-3診断でうまく説明されない（いわゆる舌痛症を含む）`},
+  {c:"13.12",n:"持続性特発性顔面痛（PIFP）",x:`A. 基準B・Cを満たす顔面・口腔の痛み
+B. 3ヶ月を超えて、1日2時間超・連日反復する
+C. 次の両方：① 局在が不明瞭で末梢神経の支配領域に一致しない　② 鈍い・うずく・しつこい性質
+D. 神経学的診察所見が正常
+E. 適切な検査で歯科的原因が除外されている
+F. 他のICHD-3診断でうまく説明されない（旧称：非定型顔面痛）`},
+  {c:"13.13",n:"中枢性神経障害性疼痛",x:`13.13.1 多発性硬化症による中枢性疼痛：MSの脱髄病変に起因する頭部・顔面の痛み（三叉神経痛型を含む）。
+13.13.2 中枢性脳卒中後疼痛（CPSP）：脳卒中（特に視床・延髄外側病変）後6ヶ月以内に、病変に対応する頭部・顔面領域に出現する痛み・感覚異常。`},
+ ]},
+ {t:"14. その他の頭痛性疾患",items:[
+  {c:"14.1",n:"分類できない頭痛"},{c:"14.2",n:"詳細不明の頭痛"},
+ ]},
+];
+$('ref-body').innerHTML=REF.map(sec=>`<details><summary>${sec.t}</summary><div class="body">
+  ${sec.note?`<div class="crittext" style="margin-bottom:10px">${sec.note}</div>`:''}
+  ${sec.items.map(it=> it.x
+     ? `<details style="margin:6px 0"><summary>${it.c} ${it.n}</summary><div class="body"><div class="crittext">${it.x}</div></div></details>`
+     : `<div style="padding:7px 4px;font-size:13px;border-bottom:1px solid var(--line)">${it.c} ${it.n}</div>`
+  ).join('')}
+</div></details>`).join('');
+
+/* ---------- PWA: Service Worker 登録（オフライン対応） ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

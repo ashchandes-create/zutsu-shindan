@@ -1,0 +1,26 @@
+{
+  "name": "頭痛診断サポート（ICHD-3）",
+  "short_name": "頭痛診断",
+  "description": "ICHD-3（国際頭痛分類 第3版）に基づく医療者向けの頭痛診断サポート。危険信号スクリーニング、一次性頭痛の診断・序列化、片頭痛治療薬リファレンス、全分類の診断基準を内蔵。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1565c0",
+  "lang": "ja",
+  "categories": ["medical", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
